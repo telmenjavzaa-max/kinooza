@@ -543,6 +543,14 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     <img id="mobQr" alt="Утсаар нээх QR код">
     <button class="btn" id="mobOk">Ойлголоо</button></div>
 </dialog>
+<dialog id="iabDlg" aria-labelledby="iabTitle">
+  <div class="mob"><div class="mob-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.5M8.97 13.75 4.7 6.4M15.03 13.75l-4.27 7.2"/></svg></div>
+    <h2 id="iabTitle">Chrome-оор нээж үзнэ үү</h2>
+    <p>Facebook / Messenger дотроос кино тоглохгүй. Доорх товчийг дарж <b>Chrome</b>-оор нээгээд, ижил бүртгэлээрээ нэвтэрч үзээрэй.</p>
+    <a class="btn" id="iabGo" href="#">Chrome-оор нээх</a>
+    <p style="font-size:13px;opacity:.75;margin-top:12px">Нээгдэхгүй бол баруун дээд буланд байгаа <b>⋮</b> → <b>“Open in Chrome / Хөтчөөр нээх”</b>-ийг дарна уу.</p>
+    <button class="btn" id="iabOk" style="margin-top:6px;background:transparent;border:1px solid rgba(255,255,255,.25)">Хаах</button></div>
+</dialog>
 
 <dialog id="payDlg" aria-labelledby="pTitle">
   <button class="close-x" data-close aria-label="Хаах">×</button>
@@ -925,7 +933,18 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
 
   // Компьютерээс үзэхийг хориглоно (админаас бусад). Таблет, утас зөвшөөрөгдөнө.
   const isMobileDevice = () => /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // Android дээрх Facebook/Instagram/Messenger зэрэг апп доторх хөтөч DRM (Widevine)-г дэмждэггүй → Chrome-оор нээлгэнэ.
+  const isAndroidInApp = () => /Android/i.test(navigator.userAgent) && /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
+  function inAppBlocked(movieId) {
+    if (!isAndroidInApp()) return false;
+    const u = new URL(location.href); u.search = "?m=" + movieId; u.hash = "";
+    $("#iabGo").href = "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
+    const d = $("#iabDlg"); if (!d.open) d.showModal();
+    return true;
+  }
+  $("#iabOk").addEventListener("click", () => $("#iabDlg").close());
   function desktopBlocked(movieId) {
+    if (inAppBlocked(movieId)) return true;
     if (isMobileDevice() || state.isAdmin) return false;
     const url = location.origin + "/?m=" + movieId;
     $("#mobQr").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=" + encodeURIComponent(url);
