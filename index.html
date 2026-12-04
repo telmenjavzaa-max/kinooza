@@ -13,6 +13,11 @@
 <meta property="og:image" content="img/icon-512.png">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kinooza">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Prata&display=swap">
@@ -1263,6 +1268,38 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     hideSplash();
     sb.auth.onAuthStateChange((_e, s) => { if ((s?.user?.id || null) !== (state.user?.id || null)) onUser(s?.user || null); });
   })();
+})();
+</script>
+<div id="appBar" hidden style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;background:#17121f;border:1px solid #2b2337;border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 40px #000a;font-family:Rubik,sans-serif;color:#f4f1f7">
+<img src="img/icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px">
+<div style="flex:1;min-width:0"><b style="font-size:14px">Kinooza аппыг суулгах</b><div id="appBarTxt" style="font-size:12px;color:#9b93a8;margin-top:2px">Утасныхаа нүүр дэлгэцэд нэмээд апп шиг нээгээрэй</div></div>
+<button id="appBarGo" style="height:40px;padding:0 14px;border:0;border-radius:10px;background:#ff2d55;color:#fff;font:600 13px Rubik,sans-serif">Суулгах</button>
+<button id="appBarX" aria-label="Хаах" style="width:32px;height:40px;border:0;background:none;color:#9b93a8;font-size:20px">×</button>
+</div>
+<script>
+(() => {
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  const ua = navigator.userAgent;
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua);
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  let snooze = 0; try { snooze = +localStorage.getItem("kz.appbar") || 0; } catch {}
+  if (standalone || inApp || !mobile || Date.now() < snooze) return;
+  const bar = document.getElementById("appBar"); let deferred = null;
+  const show = () => setTimeout(() => { bar.hidden = false; }, 6000);
+  const hide = (days) => { bar.hidden = true; try { localStorage.setItem("kz.appbar", Date.now() + days * 864e5); } catch {} };
+  document.getElementById("appBarX").onclick = () => hide(3);
+  if (ios) {
+    document.getElementById("appBarTxt").textContent = "Safari-ийн доод «Хуваалцах» (□↑) товч → «Add to Home Screen»";
+    document.getElementById("appBarGo").textContent = "Ойлголоо";
+    document.getElementById("appBarGo").onclick = () => hide(7);
+    show();
+  } else {
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; show(); });
+    document.getElementById("appBarGo").onclick = async () => { if (!deferred) return hide(3); deferred.prompt(); const r = await deferred.userChoice; deferred = null; hide(r.outcome === "accepted" ? 3650 : 7); };
+  }
+  addEventListener("appinstalled", () => hide(3650));
 })();
 </script>
 </body>
