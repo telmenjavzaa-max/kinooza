@@ -1,0 +1,19 @@
+{
+  "appId": "mn.kinooza.app",
+  "appName": "Kinooza",
+  "webDir": "www",
+  "server": {
+    "url": "https://kinooza.com/?source=android",
+    "hostname": "kinooza.com",
+    "androidScheme": "https",
+    "allowNavigation": ["kinooza.com", "www.kinooza.com", "*.supabase.co", "iframe.mediadelivery.net", "*.b-cdn.net", "*.mediadelivery.net"]
+  },
+  "android": {
+    "appendUserAgent": "KinoozaApp/1.0",
+    "backgroundColor": "#0b0912",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#0b0912", "showSpinner": false }
+  }
+}

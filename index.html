@@ -599,12 +599,14 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     lotus: '<path d="M12 20c-4 0-8-2-9-6 3 0 6 1 9 4 3-3 6-4 9-4-1 4-5 6-9 6z"/><path d="M12 18c-2-3-2-8 0-12 2 4 2 9 0 12z"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   };
+  // Play Store апп (Capacitor WebView, UA-д "KinoozaApp") — дэлгүүрийн журмаар +18 контентыг аппад харуулахгүй
+  const IN_APP = /KinoozaApp/.test(navigator.userAgent);
   const CATS = [
     { key: "Хятад драм", label: "Хятад драм", icon: "lotus", c: "#d946ef" },
     { key: "AI драм", label: "AI драм", icon: "fire", c: "#22d3ee" },
     { key: "Холливуд кино", label: "Холливуд кино", icon: "compass", c: "#f59e0b" },
     { key: "+18", label: "Насанд хүрэгчид", icon: "heart", c: "#f43f5e" },
-  ];
+  ].filter((c) => !(IN_APP && c.key === "+18"));
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const tagsOf = (m) => [m.genre, ...(m.tags || [])].filter(Boolean);
   const isNew = (m) => Date.now() - new Date(m.created_at || 0).getTime() < 21 * 864e5;
@@ -663,7 +665,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     if (!sb) return [];
     const { data, error } = await sb.from("movies").select("*, episodes(count)").eq("published", true);
     if (error) { console.warn(error.message); return []; }
-    return (data || []).map((m) => ({ ...m, ep_count: m.episodes?.[0]?.count || 0 }));
+    return (data || []).map((m) => ({ ...m, ep_count: m.episodes?.[0]?.count || 0 })).filter((m) => !(IN_APP && isAdult(m)));
   }
   async function loadEpisodes(movieId) {
     if (state.episodes.has(movieId)) return state.episodes.get(movieId);
@@ -939,7 +941,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   // Компьютерээс үзэхийг хориглоно (админаас бусад). Таблет, утас зөвшөөрөгдөнө.
   const isMobileDevice = () => /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   // Android дээрх Facebook/Instagram/Messenger зэрэг апп доторх хөтөч DRM (Widevine)-г дэмждэггүй → Chrome-оор нээлгэнэ.
-  const isAndroidInApp = () => /Android/i.test(navigator.userAgent) && /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
+  const isAndroidInApp = () => !IN_APP && /Android/i.test(navigator.userAgent) && /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
   function inAppBlocked(movieId) {
     if (!isAndroidInApp()) return false;
     const u = new URL(location.href); u.search = "?m=" + movieId; u.hash = "";
@@ -1030,7 +1032,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
       <span class="price">${p.old_amount && !title ? `<s>${fmt(p.old_amount)}</s>` : ""}${fmt(price || p.amount)}</span>
       <small>${esc(sub || p.description || `Бүх кино, цуврал · ${Math.round(p.hours / 24)} хоног`)}</small></button>`;
   const stdPlans = () => subPlans().filter((p) => p.scope !== "adult");
-  const adultPlans = () => subPlans().filter((p) => p.scope === "adult");
+  const adultPlans = () => IN_APP ? [] : subPlans().filter((p) => p.scope === "adult");
   const pkCard = (p, movieId) => {
     const chips = String(p.badge || "").split("|").map((c) => c.trim()).filter(Boolean), hot = chips.some((c) => /санал/i.test(c));
     return `<button class="pk${hot ? " hot" : ""}" data-buy="${esc(p.code)}" data-movie="${movieId ?? ""}" ${PAY ? "" : "disabled"}>
@@ -1285,7 +1287,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
   const ios = /iPhone|iPad|iPod/i.test(ua);
   let snooze = 0; try { snooze = +localStorage.getItem("kz.appbar") || 0; } catch {}
-  if (standalone || inApp || !mobile || Date.now() < snooze) return;
+  if (standalone || inApp || !mobile || /KinoozaApp/.test(ua) || Date.now() < snooze) return;
   const bar = document.getElementById("appBar"); let deferred = null;
   const show = () => setTimeout(() => { bar.hidden = false; }, 6000);
   const hide = (days) => { bar.hidden = true; try { localStorage.setItem("kz.appbar", Date.now() + days * 864e5); } catch {} };

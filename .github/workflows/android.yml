@@ -1,0 +1,28 @@
+name: Android app (APK)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["app/**", ".github/workflows/android.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm install --no-audit --no-fund
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0912' --splashBackgroundColor '#0b0912' --assetPath resources
+      - run: cp native/MainActivity.java android/app/src/main/java/mn/kinooza/app/MainActivity.java
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: app/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinooza-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
