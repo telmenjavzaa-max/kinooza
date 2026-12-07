@@ -604,7 +604,9 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   };
   // Play Store апп (Capacitor WebView, UA-д "KinoozaApp") — дэлгүүрийн журмаар +18 контентыг аппад харуулахгүй
   const IN_APP = /KinoozaApp/.test(navigator.userAgent);
-  if (IN_APP) document.documentElement.classList.add("in-app");
+  // config.js → APP_QPAY: true бол апп дотор QPay-ээр худалдаа хийнэ; false бол зөвхөн нэвтэрч үзнэ (Store-ийн журам)
+  const APP_NO_SALE = IN_APP && window.KINO_CONFIG?.APP_QPAY !== true;
+  if (APP_NO_SALE) document.documentElement.classList.add("in-app");
   const appNoSale = () => {
     $("#payBody").innerHTML = `<h2 id="pTitle">Эрх шаардлагатай</h2>
       <p class="note">Энэ контентыг идэвхтэй эрхтэй хэрэглэгч үзэх боломжтой. Эрхтэй бол өөрийн дугаараар нэвтэрнэ үү.</p>
@@ -1060,7 +1062,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   const soonNote = PAY ? "" : `<div class="soon-box">Төлбөрийн систем удахгүй нээгдэнэ. Тун удахгүй QPay-ээр төлөөд үзэх боломжтой болно.</div>`;
   function openPaywall(m) {
     stopPolling();
-    if (IN_APP) return appNoSale();
+    if (APP_NO_SALE) return appNoSale();
     const rent = rentPlan(), rentPrice = m.rent_price || rent?.amount;
     $("#payBody").innerHTML = `<h2 id="pTitle">${esc(m.title)} үзэх</h2>
       <p class="note">${m.kind === "series" ? "Бүх ангийг үзэхийн тулд багц эсвэл түрээс сонгоно уу." : "Багц эсвэл түрээс сонгоно уу."}</p>
@@ -1074,7 +1076,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   }
   function openSubPaywall() {
     $("#menu").hidden = true;
-    if (IN_APP) return appNoSale();
+    if (APP_NO_SALE) return appNoSale();
     if (PAY && !state.user) { openAuth("Багц авахын тулд эхлээд нэвтэрнэ үү."); return; }
     stopPolling();
     const rent = rentPlan();
@@ -1087,7 +1089,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     if (!$("#payDlg").open) $("#payDlg").showModal();
   }
   async function buy(plan, movieId) {
-    if (!PAY || IN_APP) return;
+    if (!PAY || APP_NO_SALE) return;
     if (state.plans[plan]?.scope === "adult" && !confirmAge(() => buy(plan, movieId))) return;
     const msg = $("#payMsg"); msg.className = "msg"; msg.textContent = "Нэхэмжлэх үүсгэж байна…";
     document.querySelectorAll("[data-buy]").forEach((b) => (b.disabled = true));
