@@ -237,6 +237,8 @@ dialog { border: 1px solid var(--line); background: var(--bg-2); color: var(--fg
 .mob .btn { min-width: 140px; }
 dialog::backdrop { background: #000c; backdrop-filter: blur(4px); }
 #authDlg, #payDlg, #promoDlg { width: min(440px, calc(100vw - 32px)); }
+/* Play Store / App Store апп: апп дотор худалдаа хийхгүй (reader app) — үнэ, багцын товч нуух */
+html.in-app #promo, html.in-app #promoSlot, html.in-app #promoDlg, html.in-app #menuPlans { display: none !important; }
 .close-x { position: absolute; top: 12px; right: 12px; z-index: 5; border: 0; background: #000a; width: 36px; height: 36px; border-radius: 50%; font-size: 19px; color: #fff; }
 .d-hero { position: relative; min-height: 220px; background: var(--surface) center 25% / cover no-repeat; }
 .d-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg-2) 0%, #0b091299 45%, #0b091233 100%); }
@@ -413,6 +415,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     <button data-view="favs">★ Миний жагсаалт</button>
     <button id="menuPlans">Багц сонгох</button>
     <button id="logoutBtn">Гарах</button>
+    <button id="deleteAcctBtn" style="color:#ff6b81;font-size:13px">Акаунт устгах</button>
   </div>
 </header>
 
@@ -601,6 +604,16 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   };
   // Play Store апп (Capacitor WebView, UA-д "KinoozaApp") — дэлгүүрийн журмаар +18 контентыг аппад харуулахгүй
   const IN_APP = /KinoozaApp/.test(navigator.userAgent);
+  if (IN_APP) document.documentElement.classList.add("in-app");
+  const appNoSale = () => {
+    $("#payBody").innerHTML = `<h2 id="pTitle">Эрх шаардлагатай</h2>
+      <p class="note">Энэ контентыг идэвхтэй эрхтэй хэрэглэгч үзэх боломжтой. Эрхтэй бол өөрийн дугаараар нэвтэрнэ үү.</p>
+      ${state.user ? "" : `<button class="btn primary" type="button" id="appLogin">Нэвтрэх</button>`}`;
+    $("#payDlg").classList.remove("wide");
+    if ($("#movieDlg").open) $("#movieDlg").close();
+    if (!$("#payDlg").open) $("#payDlg").showModal();
+    $("#appLogin")?.addEventListener("click", () => { $("#payDlg").close(); openAuth(); });
+  };
   const CATS = [
     { key: "Хятад драм", label: "Хятад драм", icon: "lotus", c: "#d946ef" },
     { key: "AI драм", label: "AI драм", icon: "fire", c: "#22d3ee" },
@@ -1047,6 +1060,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   const soonNote = PAY ? "" : `<div class="soon-box">Төлбөрийн систем удахгүй нээгдэнэ. Тун удахгүй QPay-ээр төлөөд үзэх боломжтой болно.</div>`;
   function openPaywall(m) {
     stopPolling();
+    if (IN_APP) return appNoSale();
     const rent = rentPlan(), rentPrice = m.rent_price || rent?.amount;
     $("#payBody").innerHTML = `<h2 id="pTitle">${esc(m.title)} үзэх</h2>
       <p class="note">${m.kind === "series" ? "Бүх ангийг үзэхийн тулд багц эсвэл түрээс сонгоно уу." : "Багц эсвэл түрээс сонгоно уу."}</p>
@@ -1060,6 +1074,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   }
   function openSubPaywall() {
     $("#menu").hidden = true;
+    if (IN_APP) return appNoSale();
     if (PAY && !state.user) { openAuth("Багц авахын тулд эхлээд нэвтэрнэ үү."); return; }
     stopPolling();
     const rent = rentPlan();
@@ -1072,7 +1087,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     if (!$("#payDlg").open) $("#payDlg").showModal();
   }
   async function buy(plan, movieId) {
-    if (!PAY) return;
+    if (!PAY || IN_APP) return;
     if (state.plans[plan]?.scope === "adult" && !confirmAge(() => buy(plan, movieId))) return;
     const msg = $("#payMsg"); msg.className = "msg"; msg.textContent = "Нэхэмжлэх үүсгэж байна…";
     document.querySelectorAll("[data-buy]").forEach((b) => (b.disabled = true));
@@ -1241,6 +1256,14 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   $("#menuPlans").addEventListener("click", openSubPaywall);
   $("#promoBtn").addEventListener("click", openSubPaywall);
   $("#logoutBtn").addEventListener("click", async () => { $("#menu").hidden = true; await sb?.auth.signOut(); toast("Гарлаа"); });
+  $("#deleteAcctBtn").addEventListener("click", async () => {
+    $("#menu").hidden = true;
+    if (!sb || !state.user) return;
+    if (!confirm("Акаунтаа бүр мөсөн устгах уу?\nТаны эрх, жагсаалт, үзсэн түүх устана. Үүнийг буцаах боломжгүй.")) return;
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) { toast("Устгаж чадсангүй: " + error.message); return; }
+    await sb.auth.signOut(); toast("Акаунт устгагдлаа");
+  });
   $("#yr").textContent = new Date().getFullYear();
   if (cfg.FB_PAGE_URL) $("#fbLink").href = cfg.FB_PAGE_URL; else $("#fbLink").closest("div").hidden = true;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#menu").hidden = true; $("#catMenu").hidden = true; } });
