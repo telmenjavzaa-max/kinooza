@@ -1,4 +1,4 @@
-name: Android app (APK)
+name: Android app (AAB)
 on:
   workflow_dispatch:
   push:
@@ -17,10 +17,26 @@ jobs:
       - run: npx cap add android
       - run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0912' --splashBackgroundColor '#0b0912' --assetPath resources
       - run: cp native/MainActivity.java android/app/src/main/java/mn/kinooza/app/MainActivity.java
+      - name: Deep link kinooza://auth (Google нэвтрэлтээс апп руу буцах)
+        run: |
+          perl -0pi -e 's#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="kinooza" android:host="auth" />\n            </intent-filter>\n        </activity>#' android/app/src/main/AndroidManifest.xml
+          grep -n "kinooza" android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
-      - name: Build debug APK
+      - name: Version + target SDK (Google Play)
         working-directory: app/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
+          sed -i -E "s/(compileSdkVersion *= *)[0-9]+/\136/; s/(targetSdkVersion *= *)[0-9]+/\136/; s/(minSdkVersion *= *)[0-9]+/\124/" variables.gradle
+          grep -E "versionCode|versionName" app/build.gradle; grep -E "SdkVersion" variables.gradle
+      - name: Build debug APK + unsigned release AAB (гарын үсгийг тусад нь зурна; түлхүүр репод байхгүй)
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinooza-release-aab
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         with:
           name: kinooza-debug-apk

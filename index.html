@@ -572,6 +572,52 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   const cfg = window.KINO_CONFIG || {};
   let sb = null;
   try { if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase) sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY); } catch (e) { console.warn(e); }
+  // ---------- Android апп (Capacitor) ----------
+  // WebView дотор Google нэвтрэлт хориотой тул Chrome Custom Tab-аар нэвтэрч, kinooza://auth-аар апп руу буцна.
+  const CAP = window.Capacitor;
+  const IS_CAP = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+  const capPlugin = (n) => { try { return CAP.registerPlugin ? CAP.registerPlugin(n) : CAP.Plugins[n]; } catch { return null; } };
+  const AppBrowser = IS_CAP ? capPlugin("Browser") : null, AppApp = IS_CAP ? capPlugin("App") : null;
+  const rndHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  if (IS_CAP && AppApp && sb) {
+    AppApp.addListener("appUrlOpen", async ({ url }) => {
+      try {
+        if (!url.startsWith("kinooza://auth")) return;
+        const u = new URL(url.replace(/^kinooza:\/\//, "https://app/"));
+        const n = u.searchParams.get("n"), rt = u.searchParams.get("rt");
+        if (!n || n !== localStorage.getItem("kz_app_google_nonce") || !rt) return;
+        localStorage.removeItem("kz_app_google_nonce");
+        try { await AppBrowser.close(); } catch {}
+        const { error } = await sb.auth.refreshSession({ refresh_token: rt });
+        if (error) console.warn(error);
+      } catch (e) { console.warn(e); }
+    });
+  }
+  // Chrome талд: ?app_google=<nonce> ирвэл Google-ээр нэвтрүүлээд апп руу буцаана
+  (() => {
+    if (IS_CAP || !sb) return;
+    const q = new URLSearchParams(location.search), ag = q.get("app_google");
+    if (ag && /^[0-9a-f]{32}$/.test(ag)) {
+      localStorage.setItem("kz_app_google_pending", ag + ":" + Date.now());
+      sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
+      return;
+    }
+    const pendRaw = localStorage.getItem("kz_app_google_pending") || "", [pend, pts] = pendRaw.split(":");
+    if (!pend) return;
+    if (!(Date.now() - Number(pts) < 15 * 60 * 1000)) { localStorage.removeItem("kz_app_google_pending"); return; }
+    const back = (rt) => {
+      localStorage.removeItem("kz_app_google_pending");
+      Object.keys(localStorage).filter((k) => /^sb-.*-auth-token$/.test(k)).forEach((k) => localStorage.removeItem(k));
+      const href = `intent://auth?n=${pend}&rt=${encodeURIComponent(rt)}#Intent;scheme=kinooza;package=mn.kinooza.app;end`;
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0b0912;color:#fff;display:grid;place-content:center;gap:16px;text-align:center;font:16px system-ui;padding:24px";
+      ov.innerHTML = `<b style="font-size:20px">Нэвтэрлээ ✓</b><a href="${href}" style="display:inline-block;padding:14px 24px;border-radius:24px;background:#e50914;color:#fff;text-decoration:none;font-weight:700">Апп руу буцах</a>`;
+      document.body.appendChild(ov);
+      location.href = href;
+    };
+    sb.auth.getSession().then(({ data }) => { if (data.session) back(data.session.refresh_token); });
+    sb.auth.onAuthStateChange((ev, s) => { if (ev === "SIGNED_IN" && s && localStorage.getItem("kz_app_google_pending")) back(s.refresh_token); });
+  })();
 
   // ---------- Meta Pixel (тохируулсан бол) ----------
   const PIXEL = String(cfg.META_PIXEL_ID || "").trim();
@@ -1153,6 +1199,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   }
   $("#googleBtn").addEventListener("click", async () => {
     if (!sb) return; authMsg("Google руу шилжиж байна…");
+    if (IS_CAP && AppBrowser) { const n = rndHex(); localStorage.setItem("kz_app_google_nonce", n); try { await AppBrowser.open({ url: location.origin + "/?app_google=" + n }); authMsg(""); } catch (e) { authMsg("Хөтөч нээж чадсангүй", "err"); } return; }
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
     if (error) authMsg(error.message, "err");
   });
