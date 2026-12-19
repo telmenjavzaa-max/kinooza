@@ -6,7 +6,16 @@
     "url": "https://kinooza.com/?source=android",
     "hostname": "kinooza.com",
     "androidScheme": "https",
-    "allowNavigation": ["kinooza.com", "www.kinooza.com", "*.supabase.co", "iframe.mediadelivery.net", "*.b-cdn.net", "*.mediadelivery.net"]
+    "allowNavigation": [
+      "*.b-cdn.net",
+      "*.kinescope.io",
+      "*.mediadelivery.net",
+      "*.supabase.co",
+      "iframe.mediadelivery.net",
+      "kinescope.io",
+      "kinooza.com",
+      "www.kinooza.com"
+    ]
   },
   "android": {
     "appendUserAgent": "KinoozaApp/1.0",
@@ -14,6 +23,10 @@
     "allowMixedContent": false
   },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#0b0912", "showSpinner": false }
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0b0912",
+      "showSpinner": false
+    }
   }
 }
