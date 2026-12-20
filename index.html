@@ -369,6 +369,9 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } #splash .kz-glint, #splash .kz-draw { display: none; } }
   .ios-app #googleBtn{display:none!important}
+.sms-btn { white-space: normal; height: auto; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; flex-direction: column; background: #ffffff; color: #c8102e; border: 2px solid #ff8a1f; font-weight: 800; box-shadow: 0 6px 18px -6px #ff8a1f99; }
+.sms-btn:hover { background: #ffe8ee; }
+.sms-btn:disabled { opacity: .6; }
 </style>
 </head>
 <body>
@@ -510,7 +513,8 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
         </label>
         <div style="height:10px"></div>
         <button class="btn primary wide" type="submit" id="pinLoginBtn">Нэвтрэх</button>
-        <button class="btn ghost wide" type="button" id="sendCodeBtn" style="margin-top:8px">Анх удаа эсвэл PIN мартсан бол → SMS код авах</button>
+        <button class="btn wide" type="button" id="toSignup" style="margin-top:8px;border:1px solid var(--accent,#ff8a1f);color:var(--accent,#ff8a1f);background:transparent;font-weight:800">✨ Бүртгэл үүсгэх <small style="display:block;font-weight:600;font-size:12px;opacity:.8">Анх удаа бол энд дарна уу</small></button>
+        <button class="btn wide sms-btn" type="button" id="sendCodeBtn" style="margin-top:8px">📩 PIN мартсан <small style="display:block;font-weight:600;font-size:12px;opacity:.8">SMS код авч шинэ PIN үүсгэх</small></button>
       </form>
       <form id="codeForm" novalidate hidden>
         <label for="code">SMS-ээр ирсэн 6 оронтой код
@@ -521,6 +525,21 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
           <button class="btn primary" type="submit">Баталгаажуулах</button>
           <button class="btn ghost" type="button" id="changePhone">Дугаар солих</button>
         </div>
+      </form>
+      <form id="signupForm" novalidate hidden>
+        <p class="note" style="margin:0 0 8px">Утасны дугаараа оруулаад өөрийн 4 оронтой PIN кодыг зохиогоорой. Дараа нь дугаар + PIN-ээр нэвтэрнэ.</p>
+        <label for="suPhone">Утасны дугаар
+          <span class="phone-row"><span class="cc">+976</span><input id="suPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="9911 2233" maxlength="9"></span>
+        </label>
+        <label for="suPin1" style="margin-top:10px">4 оронтой PIN код зохиох
+          <input id="suPin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••">
+        </label>
+        <label for="suPin2" style="margin-top:10px">PIN кодоо давтана уу
+          <input id="suPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••">
+        </label>
+        <div style="height:10px"></div>
+        <button class="btn primary wide" type="submit" id="suBtn">Бүртгүүлээд нэвтрэх</button>
+        <button class="btn ghost wide" type="button" id="toLogin" style="margin-top:8px">← Бүртгэлтэй бол нэвтрэх</button>
       </form>
       <form id="pinSetForm" novalidate hidden>
         <p class="note" style="margin:0 0 8px">Дараагийн удаа SMS хүлээлгүй, дугаар + PIN кодоор шууд нэвтэрнэ.</p>
@@ -1197,7 +1216,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   $("#phoneBlock").hidden = !PHONE;
   function authMsg(text, kind = "") { const m = $("#authMsg"); m.textContent = text; m.className = "msg " + kind; }
   function openAuth(hint) {
-    authMsg(""); $("#phoneForm").hidden = false; $("#codeForm").hidden = true; $("#pinSetForm").hidden = true; $("#googleBtn").hidden = IS_IOS_APP; $("#pin").value = "";
+    authMsg(""); $("#phoneForm").hidden = false; $("#signupForm").hidden = true; $("#codeForm").hidden = true; $("#pinSetForm").hidden = true; $("#googleBtn").hidden = IS_IOS_APP; $("#pin").value = "";
     $("#authHint").textContent = hint || "Кино үзэхийн тулд нэвтэрнэ үү.";
     if ($("#movieDlg").open) $("#movieDlg").close();
     $("#authDlg").showModal();
@@ -1215,12 +1234,12 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     e.preventDefault(); const digits = phoneDigits();
     if (!digits) { authMsg("8 оронтой утасны дугаараа оруулна уу.", "err"); return; }
     const pin = $("#pin").value.replace(/\D/g, "");
-    if (pin.length !== 4) { authMsg("4 оронтой PIN кодоо оруулна уу. Анх удаа бол доорх SMS товчийг дарна уу.", "err"); $("#pin").focus(); return; }
+    if (pin.length !== 4) { authMsg("4 оронтой PIN кодоо оруулна уу. Анх удаа бол өөрийн сонгосон 4 оронтой PIN-ээ бичнэ.", "err"); $("#pin").focus(); return; }
     state.phone = "+976" + digits; $("#pinLoginBtn").disabled = true; authMsg("Нэвтэрч байна…");
     const { error } = await sb.auth.signInWithPassword({ phone: state.phone, password: pinPw(pin) });
+    if (!error) { $("#pinLoginBtn").disabled = false; $("#authDlg").close(); toast("Нэвтэрлээ"); return; }
     $("#pinLoginBtn").disabled = false;
-    if (error) { authMsg("Дугаар эсвэл PIN буруу байна. PIN үүсгээгүй эсвэл мартсан бол SMS код авна уу.", "err"); return; }
-    $("#authDlg").close(); toast("Нэвтэрлээ");
+    authMsg("Дугаар эсвэл PIN буруу байна. Анх удаа бол «Бүртгэл үүсгэх», PIN мартсан бол «PIN мартсан» товчийг дарна уу.", "err");
   });
   $("#sendCodeBtn").addEventListener("click", async () => {
     const digits = phoneDigits();
@@ -1250,6 +1269,23 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     $("#pinSaveBtn").disabled = false;
     if (error) { authMsg("PIN хадгалж чадсангүй: " + error.message, "err"); return; }
     state.pinSetting = false; $("#authDlg").close(); toast("PIN хадгалагдлаа. Дараа нь дугаар + PIN-ээр нэвтэрнэ."); runPending();
+  });
+  const easyPin = (p) => /^(\d)\1{3}$/.test(p) || "0123456789".includes(p) || "9876543210".includes(p);
+  $("#toSignup").addEventListener("click", () => { $("#phoneForm").hidden = true; $("#signupForm").hidden = false; $("#suPhone").value = $("#phone").value; $("#suPin1").value = $("#suPin2").value = ""; authMsg(""); ($("#suPhone").value ? $("#suPin1") : $("#suPhone")).focus(); });
+  $("#toLogin").addEventListener("click", () => { $("#signupForm").hidden = true; $("#phoneForm").hidden = false; authMsg(""); });
+  $("#signupForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const d = $("#suPhone").value.replace(/\D/g, "");
+    if (!/^[6-9]\d{7}$/.test(d)) { authMsg("8 оронтой утасны дугаараа оруулна уу.", "err"); $("#suPhone").focus(); return; }
+    const p1 = $("#suPin1").value.replace(/\D/g, ""), p2 = $("#suPin2").value.replace(/\D/g, "");
+    if (p1.length !== 4) { authMsg("4 оронтой тоо оруулна уу.", "err"); $("#suPin1").focus(); return; }
+    if (p1 !== p2) { authMsg("Хоёр PIN код таарахгүй байна.", "err"); $("#suPin2").focus(); return; }
+    if (easyPin(p1)) { authMsg("Хэт амархан PIN байна (1111, 1234 гэх мэт). Өөр код сонгоно уу.", "err"); return; }
+    state.phone = "+976" + d; $("#suBtn").disabled = true; authMsg("Бүртгэж байна…");
+    const su = await sb.auth.signUp({ phone: state.phone, password: pinPw(p1), options: { data: { has_pin: true } } });
+    $("#suBtn").disabled = false;
+    if (!su.error && su.data && su.data.session) { track("CompleteRegistration", { method: "phone_pin" }); $("#authDlg").close(); toast("Бүртгэл үүслээ. Дараа нь дугаар + PIN-ээр нэвтэрнэ."); runPending(); return; }
+    if (su.error && /already|registered|exists/i.test(su.error.message)) { authMsg("Энэ дугаар бүртгэлтэй байна. «← Бүртгэлтэй бол нэвтрэх» дээр дарж PIN-ээрээ нэвтэрнэ үү. PIN мартсан бол «PIN мартсан» товчоор SMS авна.", "err"); return; }
+    authMsg("Бүртгэж чадсангүй" + (su.error ? ": " + su.error.message : "."), "err");
   });
   $("#changePhone").addEventListener("click", () => { $("#phoneForm").hidden = false; $("#codeForm").hidden = true; authMsg(""); });
   $("#authDlg").addEventListener("close", () => { if (state.pinSetting && state.user) { state.pinSetting = false; toast("PIN үүсгээгүй тул дараа нь SMS кодоор нэвтэрнэ."); runPending(); } });
