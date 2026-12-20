@@ -28,5 +28,11 @@
       "backgroundColor": "#0b0912",
       "showSpinner": false
     }
+  },
+  "ios": {
+    "appendUserAgent": "KinoozaApp/1.0",
+    "backgroundColor": "#0b0912",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
   }
 }
