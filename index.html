@@ -368,6 +368,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   .now-playing { padding: 10px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } #splash .kz-glint, #splash .kz-draw { display: none; } }
+  .ios-app #googleBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -576,6 +577,9 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   // WebView дотор Google нэвтрэлт хориотой тул Chrome Custom Tab-аар нэвтэрч, kinooza://auth-аар апп руу буцна.
   const CAP = window.Capacitor;
   const IS_CAP = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+  // iOS апп: Apple-ийн 4.8 дүрмээр гуравдагч этгээдийн нэвтрэлт (Google) байвал Sign in with Apple шаардлагатай тул iOS дээр зөвхөн утас + PIN.
+  const IS_IOS_APP = IS_CAP && !!(CAP.getPlatform && CAP.getPlatform() === "ios");
+  if (IS_IOS_APP) document.documentElement.classList.add("ios-app");
   const capPlugin = (n) => { try { return CAP.registerPlugin ? CAP.registerPlugin(n) : CAP.Plugins[n]; } catch { return null; } };
   const AppBrowser = IS_CAP ? capPlugin("Browser") : null, AppApp = IS_CAP ? capPlugin("App") : null;
   const rndHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -1192,7 +1196,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   $("#phoneBlock").hidden = !PHONE;
   function authMsg(text, kind = "") { const m = $("#authMsg"); m.textContent = text; m.className = "msg " + kind; }
   function openAuth(hint) {
-    authMsg(""); $("#phoneForm").hidden = false; $("#codeForm").hidden = true; $("#pinSetForm").hidden = true; $("#googleBtn").hidden = false; $("#pin").value = "";
+    authMsg(""); $("#phoneForm").hidden = false; $("#codeForm").hidden = true; $("#pinSetForm").hidden = true; $("#googleBtn").hidden = IS_IOS_APP; $("#pin").value = "";
     $("#authHint").textContent = hint || "Кино үзэхийн тулд нэвтэрнэ үү.";
     if ($("#movieDlg").open) $("#movieDlg").close();
     $("#authDlg").showModal();
