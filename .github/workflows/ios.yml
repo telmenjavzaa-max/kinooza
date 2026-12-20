@@ -35,7 +35,20 @@ jobs:
         env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}", ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}" }
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          F="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          # Хуулж тавихад мөр шилжилт алдагдсан, \r орсон, эсвэл base64-ээр орсон тохиолдлыг засна
+          python3 - "$F" <<'PY'
+          import os,sys,re,base64
+          k=os.environ["ASC_KEY_P8"].replace("\r","").strip()
+          if "BEGIN" not in k:
+              try: k=base64.b64decode(k).decode()
+              except Exception: pass
+          body=re.sub(r"-----(BEGIN|END) PRIVATE KEY-----","",k)
+          body=re.sub(r"[^A-Za-z0-9+/=]","",body)
+          lines=[body[i:i+64] for i in range(0,len(body),64)]
+          open(sys.argv[1],"w").write("-----BEGIN PRIVATE KEY-----\n"+"\n".join(lines)+"\n-----END PRIVATE KEY-----\n")
+          print("key body length:",len(body))
+          PY
       - name: Archive (автомат гарын үсэг, cloud signing)
         env: { ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}", ASC_ISSUER_ID: "${{ secrets.ASC_ISSUER_ID }}" }
         run: |
