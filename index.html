@@ -574,7 +574,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
 <dialog id="iabDlg" aria-labelledby="iabTitle">
   <div class="mob"><div class="mob-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.5M8.97 13.75 4.7 6.4M15.03 13.75l-4.27 7.2"/></svg></div>
     <h2 id="iabTitle">Chrome-оор нээж үзнэ үү</h2>
-    <p id="iabWhy">Facebook / Messenger дотроос кино тоглохгүй. Доорх товчийг дарж <b>Chrome</b>-оор нээгээд, ижил бүртгэлээрээ нэвтэрч үзээрэй.</p>
+    <p id="iabWhy">Facebook / Messenger дотор хамгаалалттай кино тоглохгүй тул <b>Chrome</b> автоматаар нээгдэнэ. Нээгдэхгүй бол доорх товчийг дарна уу — бүртгэл чинь Chrome дээр автоматаар нэвтэрнэ.</p>
     <a class="btn" id="iabGo" href="#">Chrome-оор нээх</a>
     <p style="font-size:13px;opacity:.75;margin-top:12px">Нээгдэхгүй бол баруун дээд буланд байгаа <b>⋮</b> → <b>“Open in Chrome / Хөтчөөр нээх”</b>-ийг дарна уу.</p>
     <button class="btn" id="iabOk" style="margin-top:6px;background:transparent;border:1px solid rgba(255,255,255,.25)">Хаах</button></div>
@@ -1044,20 +1044,29 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     } catch { return false; }
   })());
   const isNativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  function showChromeDlg(movieId, why) {
+  const chromeIntent = (u) => "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
+  let iabHandoff = false;
+  // Chrome руу шилжүүлэх: нэвтэрсэн бол нэг удаагийн кодоор ижил бүртгэлээр автоматаар нэвтрүүлнэ, дараа нь Chrome-ыг өөрөө нээнэ
+  async function showChromeDlg(movieId, why, auto) {
     $("#iabWhy").innerHTML = why || IAB_WHY;
-    const u = new URL(location.href); u.search = "?m=" + movieId; u.hash = "";
-    $("#iabGo").href = "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
+    const u = new URL(location.href); u.search = movieId ? "?m=" + movieId : ""; u.hash = "";
+    $("#iabGo").href = chromeIntent(u); iabHandoff = false;
     const d = $("#iabDlg"); if (!d.open) d.showModal();
+    try {
+      if (state.user && sb) {
+        const { data } = await sb.auth.getSession(); const rt = data.session?.refresh_token;
+        if (rt) { const r = await sb.rpc("create_handoff", { _rt: rt }); if (r.data) { u.searchParams.set("h", r.data); $("#iabGo").href = chromeIntent(u); iabHandoff = true; } }
+      }
+    } catch {}
+    if (auto) $("#iabGo").click();
   }
   function inAppBlocked(movieId) {
-    if (!isAndroidInApp()) return false;
-    $("#iabWhy").innerHTML = IAB_WHY;
-    const u = new URL(location.href); u.search = "?m=" + movieId; u.hash = "";
-    $("#iabGo").href = "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
-    const d = $("#iabDlg"); if (!d.open) d.showModal();
+    if (!isAndroidInApp() || isNativeApp()) return false;
+    showChromeDlg(movieId, null, true);
     return true;
   }
+  // Chrome руу шилжсэний дараа энэ хөтчийн нэвтрэлтийг зөвхөн энд (local) гаргана — нэг токеныг хоёр хөтөч зэрэг ашиглахгүй
+  $("#iabGo").addEventListener("click", () => { if (iabHandoff) setTimeout(() => sb.auth.signOut({ scope: "local" }).catch(() => {}), 1500); });
   $("#iabOk").addEventListener("click", () => $("#iabDlg").close());
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-openchrome]"); if (!a) return; e.preventDefault(); showChromeDlg(+a.dataset.openchrome, "Доорх товчийг дарж <b>Google Chrome</b>-оор нээгээд, ижил бүртгэлээрээ нэвтэрч үзээрэй. Таны эрх хэвээр хадгалагдана."); });
   function desktopBlocked(movieId) {
@@ -1402,6 +1411,11 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   (async () => {
     render(); startHero();
     if (!sb) { hideSplash(); return; }
+    try {
+      const u0 = new URL(location.href), hc = u0.searchParams.get("h");
+      if (hc) { u0.searchParams.delete("h"); history.replaceState(null, "", u0.pathname + u0.search + u0.hash);
+        if (/^[0-9a-f]{20,64}$/.test(hc)) { const r = await sb.rpc("redeem_handoff", { _code: hc }); if (r.data) await sb.auth.refreshSession({ refresh_token: r.data }); } }
+    } catch (e) { console.warn("handoff", e); }
     [state.movies] = await Promise.all([loadMovies(), loadPlans()]);
     const { data } = await sb.auth.getSession();
     await onUser(data.session?.user || null);
