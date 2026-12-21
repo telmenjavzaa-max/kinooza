@@ -236,6 +236,62 @@ dialog { border: 1px solid var(--line); background: var(--bg-2); color: var(--fg
 .mob img { width: 168px; height: 168px; border-radius: 12px; background: #fff; padding: 8px; }
 .mob .btn { min-width: 140px; }
 dialog::backdrop { background: #000c; backdrop-filter: blur(4px); }
+/* ---------- Профайл (2026-12-22) ---------- */
+#profDlg { width: min(520px, 100vw); max-width: none; max-height: none; max-height: 100dvh; height: 100%; margin: 0 0 0 auto; border-radius: 0; border: 0; border-left: 1px solid var(--line); padding: 0; background: var(--bg); }
+@media (max-width: 640px) { #profDlg { width: 100vw; border-left: 0; } }
+#profDlg[open] { animation: pfIn .28s ease; }
+@keyframes pfIn { from { transform: translateX(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+:where(.pf) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.pf { padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
+.pf-top { display: flex; align-items: center; justify-content: space-between; }
+.pf-top b { font-size: 17px; }
+.pf-x { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); font-size: 20px; line-height: 1; }
+.pf-id { text-align: center; padding: 6px 0 2px; }
+.pf-av { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--red), #8b5cf6); box-shadow: 0 10px 30px -10px var(--red); }
+.pf-id h3 { margin: 0; font-size: 20px; }
+.pf-id p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.pf-plan { border-radius: 22px; padding: 20px; color: #fff; background: linear-gradient(135deg, var(--red) 0%, #b0144a 55%, #6d28d9 130%); display: flex; align-items: center; gap: 12px; box-shadow: 0 16px 36px -18px var(--red); }
+.pf-plan.none { background: linear-gradient(135deg, #2a2236, #1b1526); box-shadow: none; border: 1px solid var(--line); }
+.pf-plan .k { font-size: 12px; letter-spacing: 2px; font-weight: 700; opacity: .85; }
+.pf-plan h4 { margin: 4px 0 2px; font-size: 26px; font-family: var(--title); font-weight: 400; }
+.pf-plan small { opacity: .85; font-size: 13px; }
+.pf-plan button { margin-left: auto; flex: none; padding: 11px 18px; border-radius: 999px; background: #fff; color: #1a0b12; font-weight: 700; }
+.pf-card { border-radius: 20px; padding: 18px; background: var(--surface); border: 1px solid var(--line); }
+.pf-days { display: flex; align-items: center; gap: 12px; }
+.pf-days .k { font-size: 12px; letter-spacing: 2px; font-weight: 700; color: var(--muted); }
+.pf-days .n { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.pf-days .n span { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.pf-days button { margin-left: auto; padding: 12px 18px; border-radius: 999px; background: var(--red); color: var(--red-ink); font-weight: 700; box-shadow: 0 10px 24px -12px var(--red); }
+.pf-bar { margin-top: 14px; height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.pf-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--red), #a855f7); width: 0; transition: width .6s ease; }
+.pf-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.pf-row .ic { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--red) 14%, transparent); }
+.pf-row .ic svg { width: 24px; height: 24px; fill: var(--red); }
+.pf-row b { display: block; font-size: 16px; }
+.pf-row small { color: var(--muted); font-size: 13px; }
+.pf-row .ch { margin-left: auto; color: var(--muted); font-size: 22px; }
+.pf-row .dot { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-left: auto; }
+.pf-set { border-radius: 20px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.pf-set > * { background: none; color: inherit; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 16px; }
+.pf-set > *:last-child { border-bottom: 0; }
+.pf-set svg { width: 22px; height: 22px; stroke: var(--red); fill: none; stroke-width: 1.8; flex: none; }
+.pf-set .sw { margin-left: auto; width: 50px; height: 30px; border-radius: 15px; background: var(--surface-2); position: relative; flex: none; transition: background .2s; }
+.pf-set .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.pf-set .sw.on { background: var(--red); }
+.pf-set .sw.on::after { transform: translateX(20px); }
+.pf-set .soon { margin-left: auto; font-size: 12px; color: var(--muted); }
+.pf-danger { color: #ff6b81; justify-content: center; }
+.pf-sub { display: grid; gap: 10px; }
+.pf-sub input { width: 100%; padding: 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--fg); font: inherit; font-size: 16px; text-align: center; letter-spacing: 6px; }
+.pf-ib { display: grid; gap: 10px; }
+.pf-ib button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); width: 100%; }
+.pf-ib img { width: 46px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.pf-ib b { display: block; font-size: 14px; }
+.pf-ib small { color: var(--muted); font-size: 12px; }
+.pf-ib .nw { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--red); }
+#bellBtn { position: relative; }
+#bellBtn .bdot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--bg); }
+
 #authDlg, #payDlg, #promoDlg { width: min(440px, calc(100vw - 32px)); }
 /* Play Store / App Store апп: апп дотор худалдаа хийхгүй (reader app) — үнэ, багцын товч нуух */
 html.in-app #promo, html.in-app #promoSlot, html.in-app #promoDlg, html.in-app #menuPlans { display: none !important; }
@@ -493,6 +549,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   <div id="movieBody"></div>
 </dialog>
 
+<dialog id="profDlg" aria-label="Миний профайл"><div class="pf" id="pf"></div></dialog>
 <dialog id="authDlg" aria-labelledby="aTitle">
   <div class="auth">
     <img class="logo" src="img/logo-header.png" alt="Kinooza">
@@ -1338,6 +1395,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     if (user && window.fbq && PIXEL && crypto?.subtle) crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.id)).then((b) => { try { fbq("init", PIXEL, { external_id: [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("") }); } catch {} });
     await Promise.all([loadFavs(), loadAccess(), loadProgress()]);
     render();
+    updateBell();
     if (user && !state.pinSetting) runPending();
   }
   function runPending() { if (!state.user || !state.pendingPlay) return; const p = state.pendingPlay; state.pendingPlay = null; p.ep ? playEpisode(p.ep, p.id) : play(p.id); }
@@ -1375,8 +1433,91 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     h.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
   })();
   $("#catBtn").addEventListener("click", (e) => { const m = $("#catMenu"), r = e.currentTarget.getBoundingClientRect(); m.style.left = r.left + "px"; m.hidden = !m.hidden; });
-  $("#userBtn").addEventListener("click", () => { if (!state.user) { openAuth(); return; } $("#menu").hidden = !$("#menu").hidden; });
-  $("#bellBtn").addEventListener("click", () => toast("Шинэ мэдэгдэл алга"));
+  $("#userBtn").addEventListener("click", () => { if (!state.user) { openAuth(); return; } openProfile("main"); });
+
+  // ---------- Профайл ----------
+  const IC = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3A5.4 5.4 0 0 1 12 6.1a5.4 5.4 0 0 1 9.6 5.6C19.5 16.4 12 21 12 21z"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>',
+    key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>',
+    push: '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    out: '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  };
+  const SEEN_KEY = "kz.inboxSeen";
+  const inboxItems = () => [...(state.movies || [])].filter((m) => m.created_at).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 15);
+  const inboxSeen = () => { try { return localStorage.getItem(SEEN_KEY) || ""; } catch { return ""; } };
+  const unreadCount = () => { const s = inboxSeen(); return inboxItems().filter((m) => String(m.created_at) > s).length; };
+  function markInboxSeen() { const top = inboxItems()[0]; if (top) try { localStorage.setItem(SEEN_KEY, String(top.created_at)); } catch {} updateBell(); }
+  function updateBell() {
+    const b = $("#bellBtn"); if (!b) return; b.querySelector(".bdot")?.remove();
+    const s = inboxSeen(); if (s && unreadCount() > 0) b.insertAdjacentHTML("beforeend", '<i class="bdot"></i>');
+    if (!s && inboxItems()[0]) try { localStorage.setItem(SEEN_KEY, String(inboxItems()[1]?.created_at || "")); } catch {}
+  }
+  const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
+  function profileHTML(view) {
+    const u = state.user; if (!u) return "";
+    const name = (u.user_metadata?.full_name || "").trim();
+    const contact = u.email || (u.phone ? "+" + u.phone : "");
+    const init = (name || u.email || "").charAt(0).toUpperCase();
+    const fmtD = (iso) => { const d = new Date(iso); return d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0"); };
+    const top = (t, back) => `<div class="pf-top">${back ? '<button class="pf-x" data-pf="main" aria-label="Буцах">‹</button>' : "<span></span>"}<b>${t}</b><button class="pf-x" data-pf="close" aria-label="Хаах">×</button></div>`;
+    if (view === "inbox") {
+      const s = inboxSeen(), L = inboxItems();
+      return top("Мэдэгдэл", true) + `<div class="pf-ib">${L.length ? L.map((m) => `<button data-pf-movie="${m.id}"><img src="${esc(m.poster_url || "")}" alt="" loading="lazy"><span><b>${esc(m.title)}</b><small>Шинэ ${m.kind === "series" ? "цуврал" : "кино"} нэмэгдлээ · ${String(m.created_at).slice(0, 10).replace(/-/g, ".")}</small></span>${s && String(m.created_at) > s ? '<span class="nw">ШИНЭ</span>' : ""}</button>`).join("") : '<p style="color:var(--muted);text-align:center">Мэдэгдэл алга</p>'}</div>`;
+    }
+    if (view === "pin") {
+      return top("PIN солих", true) + `<div class="pf-card pf-sub"><p style="margin:0;color:var(--muted);font-size:14px">Шинэ 4 оронтой PIN кодоо хоёр удаа оруулна уу.</p>
+        <input id="pfPin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        <input id="pfPin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        <button class="btn primary" data-pf="savepin">PIN хадгалах</button></div>`;
+    }
+    const sub = state.ents.filter((e) => e.movie_id == null).sort((a, b) => b.expires_at.localeCompare(a.expires_at))[0];
+    const left = sub ? daysLeft(sub.expires_at) : 0;
+    const total = left > 92 ? 365 : left > 31 ? 90 : 30;
+    const pct = sub ? Math.min(100, Math.round(left / total * 100)) : 0;
+    const favN = state.favs?.size || 0, contN = state.progress?.size || 0, unread = unreadCount();
+    const pushOn = (() => { try { return localStorage.getItem("kz.push") !== "0"; } catch { return true; } })();
+    return top("Миний профайл") + `
+      <div class="pf-id"><div class="pf-av">${init ? esc(init) : '<svg viewBox="0 0 24 24" width="40" height="40" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c1.4-4.3 4.8-6.5 8.5-6.5s7.1 2.2 8.5 6.5z"/></svg>'}</div><h3>${esc(name || contact || "Хэрэглэгч")}</h3>${name && contact ? `<p>${esc(contact)}</p>` : ""}</div>
+      <div class="pf-plan${sub || state.isAdmin ? "" : " none"}"><div><div class="k">МИНИЙ БАГЦ</div><h4>${state.isAdmin ? "Админ" : sub ? "Идэвхтэй" : "Захиалгагүй"}</h4><small>${state.isAdmin ? "Бүх кино нээлттэй" : sub ? fmtD(sub.expires_at) + " хүртэл" : "Идэвхтэй захиалга байхгүй байна"}</small></div>${state.isAdmin ? "" : `<button data-pf="plans">${sub ? "Сунгах" : "Багц авах"}</button>`}</div>
+      ${state.isAdmin ? "" : `<div class="pf-card"><div class="pf-days"><div><div class="k">ҮЛДСЭН ХОНОГ</div><div class="n">${left}<span>хоног</span></div></div><button data-pf="plans">Багц нэмэх</button></div><div class="pf-bar"><i style="width:${pct}%"></i></div></div>`}
+      <button class="pf-row" data-pf="favs"><span class="ic">${IC.heart}</span><span><b>Дуртай кинонууд</b><small>${favN ? favN + " кино хадгалсан" : "Хадгалсан болон үзэх жагсаалт"}</small></span><span class="ch">›</span></button>
+      <button class="pf-row" data-pf="home"><span class="ic">${IC.play}</span><span><b>Үргэлжлүүлж үзэх</b><small>${contN ? contN + " кино үзэж байна" : "Үзэж эхэлсэн кинонууд"}</small></span><span class="ch">›</span></button>
+      <button class="pf-row" data-pf="inbox"><span class="ic">${IC.bell}</span><span><b>Мэдэгдэл</b><small>Шинээр нэмэгдсэн кино, цувралууд</small></span>${unread ? `<span class="dot">${unread}</span>` : '<span class="ch">›</span>'}</button>
+      <div class="pf-set">
+        <button data-pf="push">${IC.push}<span>Push мэдэгдэл</span><span class="sw${pushOn ? " on" : ""}"></span></button>
+        ${PHONE && u.phone ? `<button data-pf="pin">${IC.key}<span>PIN солих</span><span class="ch" style="margin-left:auto;color:var(--muted)">›</span></button>` : ""}
+        ${state.isAdmin ? `<a href="admin.html" style="color:inherit;text-decoration:none">${IC.gear}<span>Админ самбар</span></a>` : ""}
+        <button data-pf="logout">${IC.out}<span>Гарах</span></button>
+      </div>
+      <button class="pf-row pf-danger" data-pf="delete" style="justify-content:center;background:none">Акаунт устгах</button>`;
+  }
+  function openProfile(view) { if (!state.user) { openAuth(); return; } $("#menu").hidden = true; $("#pf").innerHTML = profileHTML(view || "main"); const d = $("#profDlg"); if (!d.open) d.showModal(); if (view === "inbox") markInboxSeen(); }
+  $("#profDlg").addEventListener("click", async (e) => {
+    if (e.target === $("#profDlg")) { $("#profDlg").close(); return; }
+    const mv = e.target.closest("[data-pf-movie]"); if (mv) { $("#profDlg").close(); openMovie(+mv.dataset.pfMovie); return; }
+    const b = e.target.closest("[data-pf]"); if (!b) return; const a = b.dataset.pf, d = $("#profDlg");
+    if (a === "close") d.close();
+    else if (a === "main" || a === "inbox" || a === "pin") openProfile(a);
+    else if (a === "plans") { d.close(); openSubPaywall(); }
+    else if (a === "favs") { d.close(); setView("favs"); }
+    else if (a === "home") { d.close(); setView("home"); }
+    else if (a === "push") { let on = true; try { on = localStorage.getItem("kz.push") !== "0"; localStorage.setItem("kz.push", on ? "0" : "1"); } catch {} b.querySelector(".sw").classList.toggle("on", !on); toast(on ? "Мэдэгдэл унтарлаа" : "Шинэ кино нэмэгдэхэд мэдэгдэнэ"); }
+    else if (a === "logout") { d.close(); $("#logoutBtn").click(); }
+    else if (a === "delete") { d.close(); $("#deleteAcctBtn").click(); }
+    else if (a === "savepin") {
+      const p1 = ($("#pfPin1").value || "").replace(/\D/g, ""), p2 = ($("#pfPin2").value || "").replace(/\D/g, "");
+      if (p1.length !== 4) { toast("4 оронтой тоо оруулна уу"); return; }
+      if (p1 !== p2) { toast("Хоёр PIN таарахгүй байна"); return; }
+      if (/^(\d)\1{3}$/.test(p1) || "0123456789".includes(p1) || "9876543210".includes(p1)) { toast("Хэт амархан PIN байна"); return; }
+      b.disabled = true; const { error } = await sb.auth.updateUser({ password: pinPw(p1), data: { has_pin: true } }); b.disabled = false;
+      if (error) { toast("PIN хадгалж чадсангүй: " + error.message); return; }
+      toast("PIN солигдлоо ✓"); openProfile("main");
+    }
+  });
+  $("#bellBtn").addEventListener("click", () => { if (!state.user) { const L = inboxItems(); toast(L[0] ? "Шинэ: " + L[0].title : "Шинэ мэдэгдэл алга"); return; } openProfile("inbox"); });
   $("#menuPlans").addEventListener("click", openSubPaywall);
   $("#promoBtn").addEventListener("click", openSubPaywall);
   $("#logoutBtn").addEventListener("click", async () => { $("#menu").hidden = true; await sb?.auth.signOut(); toast("Гарлаа"); });
@@ -1416,7 +1557,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
       if (hc) { u0.searchParams.delete("h"); history.replaceState(null, "", u0.pathname + u0.search + u0.hash);
         if (/^[0-9a-f]{20,64}$/.test(hc)) { const r = await sb.rpc("redeem_handoff", { _code: hc }); if (r.data) await sb.auth.refreshSession({ refresh_token: r.data }); } }
     } catch (e) { console.warn("handoff", e); }
-    [state.movies] = await Promise.all([loadMovies(), loadPlans()]);
+    [state.movies] = await Promise.all([loadMovies(), loadPlans()]); try { updateBell(); } catch {}
     const { data } = await sb.auth.getSession();
     await onUser(data.session?.user || null);
     hideSplash();
