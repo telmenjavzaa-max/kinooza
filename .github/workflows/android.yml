@@ -14,7 +14,11 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm install --no-audit --no-fund
+      - name: Push мэдэгдэл (Firebase) — native/google-services.json байвал л идэвхжинэ
+        run: |
+          if [ -f native/google-services.json ]; then npm install --no-audit --no-fund @capacitor/push-notifications@^7.0.0; echo "push: ON"; else echo "push: OFF (google-services.json алга)"; fi
       - run: npx cap add android
+      - run: if [ -f native/google-services.json ]; then cp native/google-services.json android/app/google-services.json; fi
       - run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0912' --splashBackgroundColor '#0b0912' --assetPath resources
       - run: cp native/MainActivity.java android/app/src/main/java/mn/kinooza/app/MainActivity.java
       - name: Deep link kinooza://auth (Google нэвтрэлтээс апп руу буцах)

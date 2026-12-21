@@ -1436,6 +1436,29 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
   $("#catBtn").addEventListener("click", (e) => { const m = $("#catMenu"), r = e.currentTarget.getBoundingClientRect(); m.style.left = r.left + "px"; m.hidden = !m.hidden; });
   $("#userBtn").addEventListener("click", () => { if (!state.user) { openAuth(); return; } openProfile("main"); });
 
+  // ---------- Push мэдэгдэл (апп дотор, @capacitor/push-notifications) ----------
+  const PushN = IS_CAP && CAP.Plugins && CAP.Plugins.PushNotifications ? capPlugin("PushNotifications") : null;
+  const pushPlatform = IS_IOS_APP ? "ios" : "android";
+  const pushWanted = () => { try { return localStorage.getItem("kz.push") !== "0"; } catch { return true; } };
+  async function pushSetEnabled(on) {
+    if (!PushN || !sb) return;
+    let tok = ""; try { tok = localStorage.getItem("kz.pushToken") || ""; } catch {}
+    if (on && !tok) { pushInit(true); return; }
+    if (tok) try { await sb.rpc("register_push_token", { _token: tok, _platform: pushPlatform, _enabled: !!on }); } catch {}
+  }
+  let pushStarted = false;
+  async function pushInit(force) {
+    if (!PushN || !sb || pushStarted && !force || !pushWanted()) return; pushStarted = true;
+    try {
+      PushN.addListener("registration", async (t) => { try { localStorage.setItem("kz.pushToken", t.value); } catch {} try { await sb.rpc("register_push_token", { _token: t.value, _platform: pushPlatform, _enabled: pushWanted() }); } catch {} });
+      PushN.addListener("pushNotificationActionPerformed", (a) => { const d = a?.notification?.data || {}; const id = +(d.movie_id || 0); if (id) setTimeout(() => openMovie(id), 400); else openProfile && state.user && openProfile("inbox"); });
+      if (!IS_IOS_APP && PushN.createChannel) await PushN.createChannel({ id: "kinooza", name: "Kinooza", description: "Шинэ кино, хямдрал", importance: 4, visibility: 1 }).catch(() => {});
+      let st = await PushN.checkPermissions(); if (st.receive === "prompt" || st.receive === "prompt-with-rationale") st = await PushN.requestPermissions();
+      if (st.receive === "granted") await PushN.register();
+    } catch (e) { console.warn("push", e); }
+  }
+  setTimeout(() => pushInit(), 2500);
+
   // ---------- Профайл ----------
   const IC = {
     heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3A5.4 5.4 0 0 1 12 6.1a5.4 5.4 0 0 1 9.6 5.6C19.5 16.4 12 21 12 21z"/></svg>',
@@ -1447,7 +1470,11 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     out: '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
   };
   const SEEN_KEY = "kz.inboxSeen";
-  const inboxItems = () => [...(state.movies || [])].filter((m) => m.created_at).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 15);
+  const inboxItems = () => {
+    if (state.notifs && state.notifs.length) return state.notifs.map((n) => { const m = n.movie_id ? state.movies.find((x) => x.id === n.movie_id) : null; return { id: n.movie_id || 0, nid: n.id, title: n.title, body: n.body, poster_url: m?.poster_url || "", created_at: n.created_at, promo: n.kind === "promo" }; }).filter((x) => x.promo || !x.id || state.movies.some((m) => m.id === x.id));
+    return [...(state.movies || [])].filter((m) => m.created_at).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 15);
+  };
+  async function loadNotifs() { if (!sb) return; try { const { data } = await sb.from("notifications").select("id,kind,title,body,movie_id,created_at").order("created_at", { ascending: false }).limit(30); state.notifs = data || []; } catch { state.notifs = []; } }
   const inboxSeen = () => { try { return localStorage.getItem(SEEN_KEY) || ""; } catch { return ""; } };
   const unreadCount = () => { const s = inboxSeen(); return inboxItems().filter((m) => String(m.created_at) > s).length; };
   function markInboxSeen() { const top = inboxItems()[0]; if (top) try { localStorage.setItem(SEEN_KEY, String(top.created_at)); } catch {} updateBell(); }
@@ -1466,7 +1493,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     const top = (t, back) => `<div class="pf-top">${back ? '<button class="pf-x" data-pf="main" aria-label="Буцах">‹</button>' : "<span></span>"}<b>${t}</b><button class="pf-x" data-pf="close" aria-label="Хаах">×</button></div>`;
     if (view === "inbox") {
       const s = inboxSeen(), L = inboxItems();
-      return top("Мэдэгдэл", true) + `<div class="pf-ib">${L.length ? L.map((m) => `<button data-pf-movie="${m.id}"><img src="${esc(m.poster_url || "")}" alt="" loading="lazy"><span><b>${esc(m.title)}</b><small>Шинэ ${m.kind === "series" ? "цуврал" : "кино"} нэмэгдлээ · ${String(m.created_at).slice(0, 10).replace(/-/g, ".")}</small></span>${s && String(m.created_at) > s ? '<span class="nw">ШИНЭ</span>' : ""}</button>`).join("") : '<p style="color:var(--muted);text-align:center">Мэдэгдэл алга</p>'}</div>`;
+      return top("Мэдэгдэл", true) + `<div class="pf-ib">${L.length ? L.map((m) => `<button ${m.id ? `data-pf-movie="${m.id}"` : ""}>${m.poster_url ? `<img src="${esc(m.poster_url)}" alt="" loading="lazy">` : `<span class="ic" style="width:46px;height:64px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--red) 16%,transparent);font-size:22px">${m.promo ? "🎁" : "🎬"}</span>`}<span><b>${esc(m.title)}</b><small>${m.body !== undefined ? esc(m.body || "") : `Шинэ ${m.kind === "series" ? "цуврал" : "кино"} нэмэгдлээ`} · ${String(m.created_at).slice(0, 10).replace(/-/g, ".")}</small></span>${s && String(m.created_at) > s ? '<span class="nw">ШИНЭ</span>' : ""}</button>`).join("") : '<p style="color:var(--muted);text-align:center">Мэдэгдэл алга</p>'}</div>`;
     }
     if (view === "pin") {
       return top("PIN солих", true) + `<div class="pf-card pf-sub"><p style="margin:0;color:var(--muted);font-size:14px">Шинэ 4 оронтой PIN кодоо хоёр удаа оруулна уу.</p>
@@ -1505,7 +1532,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     else if (a === "plans") { d.close(); openSubPaywall(); }
     else if (a === "favs") { d.close(); setView("favs"); }
     else if (a === "home") { d.close(); setView("home"); }
-    else if (a === "push") { let on = true; try { on = localStorage.getItem("kz.push") !== "0"; localStorage.setItem("kz.push", on ? "0" : "1"); } catch {} b.querySelector(".sw").classList.toggle("on", !on); toast(on ? "Мэдэгдэл унтарлаа" : "Шинэ кино нэмэгдэхэд мэдэгдэнэ"); }
+    else if (a === "push") { let on = true; try { on = localStorage.getItem("kz.push") !== "0"; localStorage.setItem("kz.push", on ? "0" : "1"); } catch {} b.querySelector(".sw").classList.toggle("on", !on); pushSetEnabled(!on); toast(on ? "Мэдэгдэл унтарлаа" : (PushN ? "Шинэ кино, хямдралын мэдэгдэл ирнэ 🔔" : "Аппын шинэ хувилбарт мэдэгдэл ирнэ")); }
     else if (a === "logout") { d.close(); $("#logoutBtn").click(); }
     else if (a === "delete") { d.close(); $("#deleteAcctBtn").click(); }
     else if (a === "savepin") {
@@ -1558,7 +1585,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
       if (hc) { u0.searchParams.delete("h"); history.replaceState(null, "", u0.pathname + u0.search + u0.hash);
         if (/^[0-9a-f]{20,64}$/.test(hc)) { const r = await sb.rpc("redeem_handoff", { _code: hc }); if (r.data) await sb.auth.refreshSession({ refresh_token: r.data }); } }
     } catch (e) { console.warn("handoff", e); }
-    [state.movies] = await Promise.all([loadMovies(), loadPlans()]); try { updateBell(); } catch {}
+    [state.movies] = await Promise.all([loadMovies(), loadPlans(), loadNotifs()]); try { updateBell(); } catch {}
     const { data } = await sb.auth.getSession();
     await onUser(data.session?.user || null);
     hideSplash();
