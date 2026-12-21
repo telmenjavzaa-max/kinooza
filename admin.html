@@ -161,6 +161,7 @@ dialog::backdrop { background: #000c; }
       <button class="tab" role="tab" data-tab="revenue" aria-selected="false">Орлого</button>
       <button class="tab" role="tab" data-tab="payments" aria-selected="false">Төлбөр</button>
       <button class="tab" role="tab" data-tab="users" aria-selected="false">Хэрэглэгчид</button>
+      <button class="tab" role="tab" data-tab="notifs" aria-selected="false">Мэдэгдэл</button>
       <button class="tab" role="tab" data-tab="admins" aria-selected="false">Админууд</button>
     </nav>
 
@@ -200,6 +201,19 @@ dialog::backdrop { background: #000c; }
       <div class="table-wrap"><table>
         <thead><tr><th>Хэрэглэгч</th><th>Бүртгүүлсэн</th><th>Сүүлд орсон</th><th>Багц</th><th>Түрээс</th><th></th></tr></thead>
         <tbody id="userRows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="tab-notifs" hidden>
+      <form class="toolbar" id="notifForm" style="flex-wrap:wrap;gap:8px">
+        <input id="nTitle" required maxlength="120" placeholder="Гарчиг, жишээ: 🎉 Бүх багц 30% хямдарлаа!" style="flex:1 1 280px">
+        <input id="nBody" maxlength="400" placeholder="Тайлбар, жишээ: Зөвхөн өнөөдөр — 3 сарын багц 19,900₮" style="flex:2 1 320px">
+        <button class="btn primary" id="nSend">🔔 Бүх хэрэглэгчид илгээх</button>
+      </form>
+      <p class="hint" style="margin:0 0 12px">Шинэ кино нийтлэгдэж видео орох үед мэдэгдэл <b>автоматаар</b> явна (18+ кинонд явахгүй). Хямдрал, зарлалыг энд бичээд илгээнэ — апп суулгасан бүх хүний утсанд push болон сайтын 🔔 хэсэгт харагдана. <b id="pushStats"></b></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Огноо</th><th>Төрөл</th><th>Гарчиг</th><th class="r">Хүрсэн утас</th><th></th></tr></thead>
+        <tbody id="notifRows"></tbody>
       </table></div>
     </section>
 
@@ -445,12 +459,13 @@ dialog::backdrop { background: #000c; }
   // ---------- Таб ----------
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-    ["overview", "movies", "plans", "revenue", "payments", "users", "admins"].forEach((n) => ($("#tab-" + n).hidden = n !== t.dataset.tab));
+    ["overview", "movies", "plans", "revenue", "payments", "users", "notifs", "admins"].forEach((n) => ($("#tab-" + n).hidden = n !== t.dataset.tab));
     if (t.dataset.tab === "overview") loadOverview();
     if (t.dataset.tab === "revenue") loadRevenue();
     if (t.dataset.tab === "payments") loadPayments();
     if (t.dataset.tab === "users") loadUsers();
     if (t.dataset.tab === "admins") loadAdmins();
+    if (t.dataset.tab === "notifs") loadNotifs();
   }));
 
   // ---------- Кинонууд ----------
@@ -763,6 +778,22 @@ dialog::backdrop { background: #000c; }
   });
 
   // ---------- Админууд ----------
+  async function loadNotifs() {
+    const [{ data, error }, tk] = await Promise.all([sb.from("notifications").select("id,kind,title,body,created_at,sent_count").order("created_at", { ascending: false }).limit(50), sb.rpc("admin_push_stats")]);
+    const st = tk?.data || {};
+    $("#notifRows").innerHTML = (error ? `<tr><td colspan="5">${esc(error.message)}</td></tr>` : (data || []).map((n) => `<tr><td>${new Date(n.created_at).toLocaleString("mn-MN")}</td><td>${n.kind === "movie" ? "🎬 Шинэ кино" : "🎁 Зарлал"}</td><td><b>${esc(n.title)}</b><br><small style="color:var(--muted)">${esc(n.body || "")}</small></td><td class="r">${n.sent_count ?? "…"}</td><td><button class="btn" data-ndel="${n.id}">Устгах</button></td></tr>`).join("")) || '<tr><td colspan="5" style="color:var(--muted)">Мэдэгдэл алга</td></tr>';
+    $("#pushStats").textContent = `Мэдэгдэл авах утас: ${st.android || 0} Android, ${st.ios || 0} iPhone.`;
+  }
+  $("#notifForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const title = $("#nTitle").value.trim(), body = $("#nBody").value.trim();
+    if (!title) return;
+    $("#nSend").disabled = true;
+    const { error } = await sb.from("notifications").insert({ kind: "promo", title, body: body || null });
+    $("#nSend").disabled = false;
+    if (error) { toast("Алдаа: " + error.message); return; }
+    $("#nTitle").value = ""; $("#nBody").value = ""; toast("Мэдэгдэл илгээгдлээ 🔔"); setTimeout(loadNotifs, 2500);
+  });
+  $("#notifRows").addEventListener("click", async (e) => { const b = e.target.closest("[data-ndel]"); if (!b) return; b.disabled = true; await sb.from("notifications").delete().eq("id", +b.dataset.ndel); loadNotifs(); });
   async function loadAdmins() {
     const { data, error } = await sb.rpc("admin_list_admins");
     if (error) { $("#adminRows").innerHTML = `<tr><td colspan="4" class="empty">Ачаалж чадсангүй: ${esc(error.message)}</td></tr>`; return; }
