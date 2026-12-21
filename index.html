@@ -918,7 +918,8 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     $("#movieBody").innerHTML = `
       ${playing ? `<div class="player" id="playerBox"></div>
         <div class="now-playing"><span><b>${esc(m.title)}</b>${playing.trailer ? " · Трейлер" : ""}${playing.episode ? ` · ${playing.episode.season > 1 ? playing.episode.season + "-р улирал, " : ""}${playing.episode.number}-р анги` : ""}</span>
-        ${playing.next ? `<button class="btn" data-playep="${playing.next.id}">Дараагийн анги ›</button>` : ""}</div>`
+        ${playing.next ? `<button class="btn" data-playep="${playing.next.id}">Дараагийн анги ›</button>` : ""}</div>
+        <div class="play-note" style="margin:10px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,170,60,.45);background:rgba(255,170,60,.1);font-size:13.5px;line-height:1.45">⚠️ Видео тоглохгүй, алдаа заавал <b>Google Chrome</b> хөтчөөр үзнэ үү. Манай тоглуулагч <b>Mi Browser, Opera, Huawei Browser, UC Browser</b> болон Facebook/Messenger доторх хөтөч дээр тоглогдохгүй.${/Android/i.test(navigator.userAgent) ? ` <a href="#" data-openchrome="${m.id}" style="font-weight:800;text-decoration:underline">Chrome-оор нээх ›</a>` : ""}</div>`
         : `<div class="d-hero" style="${m.backdrop_url || m.poster_url ? `background-image:url('${esc(m.backdrop_url || m.poster_url)}')` : ""}"></div>`}
       ${playing ? "" : `<div class="d-head">${posterHTML(m, false)}<div style="min-width:0">
           <h2 id="dTitle">${esc(m.title)}</h2>
@@ -1058,6 +1059,7 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
     return true;
   }
   $("#iabOk").addEventListener("click", () => $("#iabDlg").close());
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-openchrome]"); if (!a) return; e.preventDefault(); showChromeDlg(+a.dataset.openchrome, "Доорх товчийг дарж <b>Google Chrome</b>-оор нээгээд, ижил бүртгэлээрээ нэвтэрч үзээрэй. Таны эрх хэвээр хадгалагдана."); });
   function desktopBlocked(movieId) {
     if (inAppBlocked(movieId)) return true;
     if (isMobileDevice() || state.isAdmin) return false;
